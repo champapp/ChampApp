@@ -118,7 +118,9 @@ export function AuthProvider({ children }) {
 
   const signOut = useCallback(async () => {
     try {
-      await unsubscribePush();
+      // best-effort y con tope de espera: si el service worker no está activo,
+      // `serviceWorker.ready` no resuelve nunca y el cierre de sesión quedaba colgado
+      await Promise.race([unsubscribePush(), new Promise((resolve) => setTimeout(resolve, 3000))]);
     } catch {
       // el borrado de la suscripción push es best-effort
     }
