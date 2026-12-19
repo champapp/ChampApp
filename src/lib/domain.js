@@ -6,13 +6,13 @@
 // ── Categorías ──────────────────────────────────────────────
 export const CATS = [
   { id: 'PS', label: 'PS', full: 'Plantel Superior', subs: [] },
-  { id: 'M19', label: 'M19', full: 'Menores de 19', subs: ['2007', '2008'] },
-  { id: 'M17', label: 'M17', full: 'Menores de 17', subs: ['2009', '2010'] },
-  { id: 'M15', label: 'M15', full: 'Menores de 15', subs: ['2011', '2012'] },
-  { id: 'M13', label: 'M13', full: 'Menores de 13', subs: ['2013', '2014'] },
-  { id: 'M11', label: 'M11', full: 'Menores de 11', subs: ['2015', '2016'] },
-  { id: 'M9', label: 'M9', full: 'Menores de 9', subs: ['2017', '2018'] },
-  { id: 'M7', label: 'M7', full: 'Menores de 7', subs: ['2019', '2020'] },
+  { id: 'M19', label: 'M19', full: 'Menores de 19', subs: ['2008', '2009'] },
+  { id: 'M17', label: 'M17', full: 'Menores de 17', subs: ['2010', '2011'] },
+  { id: 'M15', label: 'M15', full: 'Menores de 15', subs: ['2012', '2013'] },
+  { id: 'M13', label: 'M13', full: 'Menores de 13', subs: ['2014', '2015'] },
+  { id: 'M11', label: 'M11', full: 'Menores de 11', subs: ['2016', '2017'] },
+  { id: 'M9', label: 'M9', full: 'Menores de 9', subs: ['2018', '2019'] },
+  { id: 'M7', label: 'M7', full: 'Menores de 7', subs: ['2020', '2021'] },
 ];
 
 // Categorías que registran mediciones de gimnasio.
@@ -61,8 +61,14 @@ export function todayISO() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// inicio de la temporada en curso: nada anterior cuenta para los porcentajes,
+// rachas ni tendencias (el resumen de las temporadas pasadas queda guardado en
+// player_season_stats). Cambiarlo al empezar cada temporada.
+export const SEASON_START = '2027-01-01';
+
 export function inMonth(dateStr, month) {
-  return month === 'all' || (dateStr || '').slice(0, 7) === month;
+  if (!dateStr || dateStr < SEASON_START) return false;
+  return month === 'all' || dateStr.slice(0, 7) === month;
 }
 
 // los 12 meses del año de `today`, más la opción "Todo"
@@ -228,7 +234,7 @@ export function monthlyTrend({ practices, attendance, cat = 'all', today = today
     let total = 0;
     practices.forEach((pr) => {
       if (cat !== 'all' && pr.cat !== cat) return;
-      if (pr.date.slice(0, 7) !== m) return;
+      if (pr.date < SEASON_START || pr.date.slice(0, 7) !== m) return;
       (byPractice.get(pr.id) || []).forEach((a) => {
         total++;
         if (a.status === 'P') present++;
@@ -270,7 +276,7 @@ export function playerHistory({ practices, attendance, matches, rsvp, gymChecks,
     .filter((c) => c.player_id === player.id)
     .map((c) => ({ date: c.date, status: 'P', type: 'gym' }));
 
-  return prac.concat(mt).concat(gym).sort((a, b) => a.date.localeCompare(b.date));
+  return prac.concat(mt).concat(gym).filter((e) => e.date >= SEASON_START).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 // rachas de presencias: actual y mejor de la temporada (a partir de un historial)
@@ -828,21 +834,24 @@ export function routinesForPlayer({ routines, gymChecks, player, today = todayIS
   });
 }
 
-// días de rutina por semana de un jugador: suma de los bloques (días) de las
-// rutinas de su categoría. Si se pasa `month`, solo cuenta las rutinas cuya
-// semana (week_start) cae en ese mes — así una rutina archivada sigue
-// contando para el mes en que estuvo vigente, y una cargada con anticipación
-// para una semana futura no infla el mes en que se la creó. Las rutinas sin
-// week_start (legacy) cuentan siempre.
-export function routineDaysPerWeek(routines, player, month) {
-  return routines
-    .filter((r) => {
-      const cats = routineCats(r);
-      if (!cats.includes('all') && !cats.includes(player.cat)) return false;
-      if (!month || !r.week_start) return true;
-      return inMonth(r.week_start, month);
-    })
-    .reduce((sum, r) => sum + (Array.isArray(r.blocks) ? r.blocks.length : 0), 0);
+// días de rutina que le corresponden a un jugador en un mes (objetivo de
+// asistencia al gym): cada rutina es el plan de UNA semana (week_start), así
+// que suma los días (bloques) de las rutinas de su categoría cuya semana cae
+// en ese mes y ya empezó. Una rutina archivada sigue contando para el mes en
+// que estuvo vigente, y una cargada con anticipación para una semana futura no
+// infla el mes en curso. Las rutinas sin week_start (legacy) valen por semana
+// y se multiplican por las semanas transcurridas del mes.
+export function gymTargetDays(routines, player, month, today = todayISO()) {
+  let target = 0;
+  let legacyPerWeek = 0;
+  routines.forEach((r) => {
+    const cats = routineCats(r);
+    if (!cats.includes('all') && !cats.includes(player.cat)) return;
+    const days = Array.isArray(r.blocks) ? r.blocks.length : 0;
+    if (!r.week_start) { legacyPerWeek += days; return; }
+    if (inMonth(r.week_start, month) && r.week_start <= today) target += days;
+  });
+  return target + legacyPerWeek * weeksElapsedInMonth(month, today);
 }
 
 // semanas transcurridas de un mes (hasta `today` si es el mes en curso, o el
@@ -855,10 +864,9 @@ function weeksElapsedInMonth(month, today) {
 }
 
 // asistencia al gimnasio del mes (por defecto el mes en curso): días de
-// rutina marcados como hechos sobre el objetivo del mes (días de rutina por
-// semana × semanas transcurridas del mes)
+// rutina marcados como hechos sobre el objetivo del mes (gymTargetDays)
 export function gymAttendance({ gymChecks, routines, player, today = todayISO(), month = today.slice(0, 7) }) {
-  const total = routineDaysPerWeek(routines, player, month) * weeksElapsedInMonth(month, today);
+  const total = gymTargetDays(routines, player, month, today);
   const present = gymAttDates({ gymChecks, playerId: player.id, month }).length;
   return { present, total, rate: total ? Math.min(present / total, 1) : 0 };
 }

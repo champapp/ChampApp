@@ -23,6 +23,7 @@ import { NextMatchCard } from '../matches/NextMatchCard';
 import { EditPlayerSheet } from '../players/EditPlayerSheet';
 import { MatchRecord } from '../players/MatchRecord';
 import { StreakCard } from '../../components/player/StreakCard';
+import { SeasonHistoryCard } from '../../components/player/SeasonHistoryCard';
 import { ShopOrderBanner } from '../../components/player/ShopOrderBanner';
 
 function HomeLoading() {
@@ -94,6 +95,7 @@ export function PlayerHome() {
       <div style={{ padding: '16px 16px 0' }}>
         <MatchRecord player={player} matches={data.matches} />
         <StreakCard history={history} />
+        <SeasonHistoryCard playerId={player.id} />
         <FeedBoard storageKey={'champ_feed_' + player.id} widgets={widgets} title="Personalizar mi feed" />
       </div>
       {editing && (

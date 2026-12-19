@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CC, Icon, fmtDate } from '../../ui';
-import { todayISO } from '../../lib/domain';
+import { todayISO, SEASON_START } from '../../lib/domain';
 
 const R_COLOR = { W: CC.good, D: '#8E9BB5', L: CC.bad };
 const R_LABEL = { W: 'G', D: 'E', L: 'P' };
@@ -27,7 +27,7 @@ export function MatchRecord({ player, matches }) {
 
   const today = todayISO();
   const catMatches = (matches || [])
-    .filter((m) => m.cat === player.cat && m.date < today && m.score_us != null && m.score_them != null)
+    .filter((m) => m.cat === player.cat && m.date >= SEASON_START && m.date < today && m.score_us != null && m.score_them != null)
     .sort((a, b) => b.date.localeCompare(a.date));
 
   if (!catMatches.length) return null;

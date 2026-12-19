@@ -9,6 +9,7 @@ import { SanidadShortcut } from './SanidadShortcut';
 import { DocsExpiringCard } from './DocsExpiringCard';
 import { PlayerProfileScreen } from '../players/PlayerProfileScreen';
 import { StandingsCard } from '../matches/StandingsCard';
+import { MaintenanceCard } from './MaintenanceCard';
 
 function HomeLoading() {
   return (
@@ -46,6 +47,7 @@ export function AdminHome({ onGoToHealth }) {
   return (
     <div style={{ padding: '4px 16px 20px' }}>
       <SectionTitle icon="home">Inicio</SectionTitle>
+      <MaintenanceCard toast={showToast} />
       <AdminMessages toast={showToast} />
       <SanidadShortcut count={injuredPlayers({ players, injuryByPlayer }).length} onOpen={onGoToHealth} />
       <DocsExpiringCard rows={adminDocAlertsByPlayer({ players, docs: docsQ.data ?? [] })} onOpenPlayer={setOpenId} />

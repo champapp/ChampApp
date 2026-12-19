@@ -5,6 +5,8 @@ import { Login } from './features/auth/Login';
 import { PinLockScreen } from './features/auth/PinLockScreen';
 import { AppShell } from './components/layout/AppShell';
 import { getRememberedDevice } from './lib/deviceAuth';
+import { MaintenanceScreen } from './features/auth/MaintenanceScreen';
+import { useAppSettings } from './lib/queries';
 
 function LoadingScreen() {
   return (
@@ -18,6 +20,7 @@ function LoadingScreen() {
 
 function App() {
   const { session, role, loading } = useAuth();
+  const settingsQ = useAppSettings();
   const [remembered, setRemembered] = useState(getRememberedDevice);
   const [unlocked, setUnlocked] = useState(() => !getRememberedDevice());
 
@@ -34,6 +37,11 @@ function App() {
   // Sin sesión, o sesión existe pero el perfil no se pudo cargar (ej. error
   // de red al arrancar): ir al login en ambos casos, nunca quedar colgado.
   if (!session || !role) return <Login />;
+  // En mantenimiento (cambio de temporada) solo entra el admin.
+  if (role !== 'admin') {
+    if (settingsQ.isLoading) return <LoadingScreen />;
+    if (settingsQ.data?.maintenance) return <MaintenanceScreen />;
+  }
   return <AppShell />;
 }
 

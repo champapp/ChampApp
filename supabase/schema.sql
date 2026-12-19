@@ -1032,3 +1032,55 @@ select cron.schedule(
   );
   $$
 );
+
+-- ============================================================
+-- TEMPORADA 2027: modo mantenimiento + historico por temporada
+-- ============================================================
+-- 1) Modo mantenimiento: una sola fila. La puede leer cualquiera (la pantalla
+--    de ingreso necesita saberlo antes del login); solo el admin la modifica.
+create table if not exists public.app_settings (
+  id                  int primary key default 1 check (id = 1),
+  maintenance         boolean not null default false,
+  maintenance_message text,
+  updated_at          timestamptz not null default now()
+);
+insert into public.app_settings (id, maintenance) values (1, false) on conflict (id) do nothing;
+
+alter table public.app_settings enable row level security;
+drop policy if exists app_settings_select on public.app_settings;
+create policy app_settings_select on public.app_settings
+  for select to anon, authenticated using (true);
+drop policy if exists app_settings_admin_update on public.app_settings;
+create policy app_settings_admin_update on public.app_settings
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- 2) Resumen historico de cada temporada por jugador (asistencia a practicas y
+--    gimnasio). El jugador ve el suyo; el admin ve y carga todos.
+create table if not exists public.player_season_stats (
+  id                bigint generated always as identity primary key,
+  player_id         bigint not null references public.players(id) on delete cascade,
+  season            int not null,
+  cat               text,
+  sub               text,
+  practice_present  int not null default 0,
+  practice_total    int not null default 0,
+  gym_present       int not null default 0,
+  gym_total         int not null default 0,
+  created_at        timestamptz not null default now(),
+  unique (player_id, season)
+);
+create index if not exists player_season_stats_player_idx on public.player_season_stats (player_id);
+
+alter table public.player_season_stats enable row level security;
+drop policy if exists pss_select on public.player_season_stats;
+create policy pss_select on public.player_season_stats
+  for select to authenticated using (public.is_admin() or player_id = public.current_player_id());
+drop policy if exists pss_admin_insert on public.player_season_stats;
+create policy pss_admin_insert on public.player_season_stats
+  for insert to authenticated with check (public.is_admin());
+drop policy if exists pss_admin_update on public.player_season_stats;
+create policy pss_admin_update on public.player_season_stats
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists pss_admin_delete on public.player_season_stats;
+create policy pss_admin_delete on public.player_season_stats
+  for delete to authenticated using (public.is_admin());

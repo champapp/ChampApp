@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { inputStyle, labelStyle, submitBtn } from './authStyles';
 import { PinField, ErrorMsg } from './authUi';
 import { NextMatchStrip } from './NextMatchStrip';
+import { useAppSettings } from '../../lib/queries';
 
 function roleBtn(primary) {
   return {
@@ -94,6 +95,8 @@ function CredentialsForm({ onBack, usernamePlaceholder }) {
 
 export function Login() {
   const [step, setStep] = useState('pick');
+  const { data: settings } = useAppSettings();
+  const maintenance = !!settings?.maintenance;
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', background: CC.navy900 }}>
@@ -112,7 +115,14 @@ export function Login() {
       <div style={{ position: 'relative', padding: '24px 26px 50px', color: '#fff', maxWidth: 420, width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
         {step === 'pick' && (
           <>
-            <NextMatchStrip />
+            {maintenance ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, background: 'rgba(249,178,51,0.16)', border: '1px solid rgba(249,178,51,0.5)', borderRadius: 14, padding: '10px 13px', marginBottom: 14, textAlign: 'left' }}>
+                <Icon name="alert" size={18} color={CC.gold} sw={2.3} />
+                <span style={{ fontFamily: 'Barlow, sans-serif', fontSize: 12.5, lineHeight: 1.35, color: 'rgba(255,255,255,0.9)' }}>La app está en mantenimiento por el cambio de temporada. Los jugadores podrán volver a entrar pronto.</span>
+              </div>
+            ) : (
+              <NextMatchStrip />
+            )}
             <div style={{ fontFamily: 'Barlow, sans-serif', fontSize: 12.5, letterSpacing: 0.5, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 12, textAlign: 'center' }}>
               Ingresá como
             </div>

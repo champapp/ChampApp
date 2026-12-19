@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   CC, Icon, Card, SectionTitle, Segmented, Empty, Ring, Avatar, BarRow, LineChart, fmtPct, monthName, rateColor,
 } from '../../ui';
-import { CATS, monthsList, overall, categoryAttendance, monthlyTrend, leastAttenders, scoreDivsForMatch, PS_SCORE_DIVS, M17_SCORE_DIVS } from '../../lib/domain';
+import { CATS, monthsList, overall, categoryAttendance, monthlyTrend, leastAttenders, scoreDivsForMatch, PS_SCORE_DIVS, M17_SCORE_DIVS, SEASON_START } from '../../lib/domain';
 import { InjuryDot } from '../../components/player/InjuryDot';
 import { FeedBoard } from '../../components/feed/FeedBoard';
 
@@ -98,7 +98,8 @@ export function AdminDashboard({ players, practices, attendance, matches, rsvp, 
     winsByCat[key].played++;
     if (us > them) winsByCat[key].wins++;
   }
-  (matches || []).forEach((m) => {
+  // solo los partidos de la temporada en curso (los anteriores siguen en la base)
+  (matches || []).filter((m) => m.date >= SEASON_START).forEach((m) => {
     const divs = scoreDivsForMatch(m);
     if (divs) {
       divs.forEach((d) => {

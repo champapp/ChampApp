@@ -1,7 +1,7 @@
 import { CC, Icon, Card, SectionTitle } from '../../ui';
 import { useAuth } from '../auth/useAuth';
 import { useMatches } from '../../lib/queries';
-import { todayISO, nextMatch, matchesForCat } from '../../lib/domain';
+import { todayISO, nextMatch, matchesForCat, SEASON_START } from '../../lib/domain';
 import { MatchCard } from './MatchCard';
 import { NextMatchCard } from './NextMatchCard';
 import { RsvpSurveyCard } from './RsvpSurveyCard';
@@ -19,7 +19,7 @@ export function CalendarScreen({ focusMatchId = null }) {
   const today = todayISO();
   const all = matchesForCat(matchesQ.data, player.cat);
   const upcoming = all.filter((m) => m.date >= today);
-  const past = all.filter((m) => m.date < today).reverse();
+  const past = all.filter((m) => m.date < today && m.date >= SEASON_START).reverse();
   const next = nextMatch({ matches: matchesQ.data, cat: player.cat, sub: player.sub });
   const linked = focusMatchId ? matchesQ.data.find((m) => m.id === focusMatchId) : null;
   const linkedOtherCat = linked && linked.cat !== player.cat ? linked : null;

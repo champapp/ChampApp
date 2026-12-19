@@ -3,6 +3,7 @@ import { CC, Icon, Card, Avatar, SectionTitle, Ring, Empty, Toast, fmtPct, fmtDa
 import { InjuryBadge } from '../../components/player/InjuryBadge';
 import { InjuryHistoryCard } from '../../components/player/InjuryHistoryCard';
 import { StreakCard } from '../../components/player/StreakCard';
+import { SeasonHistoryCard } from '../../components/player/SeasonHistoryCard';
 import { MonthlySummaryCard } from '../../components/player/MonthlySummaryCard';
 import { ageFromBirth, playerAttendance, nextMatch, latestGymMarks, playerHistory, todayISO } from '../../lib/domain';
 import {
@@ -161,6 +162,9 @@ export function PlayerProfileScreen({ playerId, onBack }) {
 
         {/* racha de asistencia */}
         <StreakCard history={history} />
+
+        {/* promedio de asistencia de temporadas anteriores */}
+        <SeasonHistoryCard playerId={p.id} />
 
         {/* asistencia — tocar para desplegar el resumen mensual */}
         <Card

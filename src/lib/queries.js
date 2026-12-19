@@ -1211,3 +1211,48 @@ export function useUpsertShopConfig() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shop_config'] }),
   });
 }
+
+// ── Mantenimiento y temporadas ───────────────────────────────────────
+
+// Estado del modo mantenimiento. Si la tabla no existe o falla la consulta se
+// devuelve null (la app sigue abierta): un error de red no debe dejar a todos
+// afuera.
+export function useAppSettings() {
+  return useQuery({
+    queryKey: ['app_settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle();
+      return error ? null : data;
+    },
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+// Activa o desactiva el modo mantenimiento (admin).
+export function useSetMaintenance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ maintenance, message }) => {
+      const patch = { maintenance, updated_at: new Date().toISOString() };
+      if (message !== undefined) patch.maintenance_message = message;
+      const { data, error } = await supabase.from('app_settings').update(patch).eq('id', 1).select();
+      if (error) throw error;
+      if (!data?.length) throw new Error('No se pudo actualizar el modo mantenimiento');
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['app_settings'] }),
+  });
+}
+
+// Resumen de temporadas anteriores de un jugador (asistencia a prácticas y
+// gimnasio), de la más nueva a la más vieja.
+export function usePlayerSeasonStats(playerId) {
+  return useQuery({
+    queryKey: ['player_season_stats', playerId],
+    enabled: playerId != null,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('player_season_stats').select('*').eq('player_id', playerId).order('season', { ascending: false });
+      return error ? [] : data;
+    },
+  });
+}
